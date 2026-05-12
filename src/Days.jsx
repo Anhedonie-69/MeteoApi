@@ -1,11 +1,32 @@
-export default function Days() {
+export default function Days({
+    forecasts,
+    selectedDay,
+    setSelectedDay
+}) {
+
     return (
         <div className="card-action">
-            <a href="#" style={{fontWeight: 'bold'}}>Thursday</a>
-            <a href="#">Friday</a>
-            <a href="#">Saturday</a>
-            <a href="#">Sunday</a>
-            <a href="#">Monday</a>
+
+            {forecasts.map((forecast, index) => (
+
+                <a
+                    key={forecast.day}
+                    onClick={(e) => {
+                        e.preventDefault()
+                        setSelectedDay(index)
+                    }}
+                    style={{
+                        fontWeight:
+                            selectedDay === index
+                                ? 'bold'
+                                : 'normal'
+                    }}
+                >
+                    {forecast.day}
+                </a>
+
+            ))}
+
         </div>
     )
 }

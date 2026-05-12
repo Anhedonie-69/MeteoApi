@@ -27,6 +27,10 @@ body {
     color: #61dafb;
 }
 
+.city-input {
+    color: white;
+}
+
 /* Weather */
 .weather.card {
     margin-top:4vh;
