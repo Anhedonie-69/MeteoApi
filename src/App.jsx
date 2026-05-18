@@ -7,124 +7,184 @@ import Days from './Days';
 const API_KEY = "db47ab80c485d32c4047faf0d129e809";
 const BASE_URL = "https://api.openweathermap.org/data/2.5/forecast";
 
+let isStarted = false;
+
 export default function App() {
-  const [cityInput, setCityInput] = useState('')
-  const [forecasts, setForecasts] = useState([]);
-  const [weather, setWeather] = useState(null);
-  const [selectedDay, setSelectedDay] = useState(0);
 
-  async function fetchWeather(url) {
+    const [cityInput, setCityInput] = useState('')
+    const [citiesWeather, setCitiesWeather] = useState([])
+    const [selectedDay, setSelectedDay] = useState(0)
 
-    try {
-        // 3. Fetch API
-        const response = await fetch(url)
-        const data = await response.json()
+    async function fetchWeather(url) {
 
-        console.log(data)
+        try {
 
-        // 4. Ville globale
-        const city = data.city.name
+            const response = await fetch(url)
 
-        // 5. Filtrage
-        const firstForecast = data.list[0]
+            const data = await response.json()
 
-        const targetHour = firstForecast.dt_txt.split(' ')[1]
+            const city = data.city.name
 
-        const filteredForecasts = data.list.filter((forecast) =>
-          forecast.dt_txt.includes(targetHour)
-        )
+            // Évite les doublons
+            const cityAlreadyExists = citiesWeather.some(
+                (cityWeather) =>
+                    cityWeather.city === city
+            )
 
-        // 6. Transformation
-        const formattedForecasts = filteredForecasts.map((forecast) => {
+            if (cityAlreadyExists) {
+                return
+            }
 
-          const date = new Date(forecast.dt_txt)
+            // Filtrage même heure
+            const firstForecast = data.list[0]
 
-          return {
-            day: date.toLocaleDateString('fr-FR', {
-                weekday: 'long'
-            }),
+            const targetHour =
+                firstForecast.dt_txt.split(' ')[1]
 
-            city: city,
+            const filteredForecasts = data.list.filter((forecast) =>
+                forecast.dt_txt.includes(targetHour)
+            )
 
-            temperature: Math.round(forecast.main.temp),
+            // Transformation
+            const formattedForecasts = filteredForecasts.map((forecast) => {
 
-            wind: forecast.wind.speed,
+                const date = new Date(forecast.dt_txt)
 
-            windDirection: forecast.wind.deg,
+                return {
 
-            icon: forecast.weather[0].id
-          }
-        })
+                    day: date.toLocaleDateString('fr-FR', {
+                        weekday: 'long'
+                    }),
 
-        setForecasts(formattedForecasts)
-        console.log(formattedForecasts)
+                    city: city,
 
-    } catch (error) {
-        console.error(error)
+                    temperature: Math.round(forecast.main.temp),
+
+                    wind: forecast.wind.speed,
+
+                    windDirection: forecast.wind.deg,
+
+                    icon: forecast.weather[0].id
+                }
+            })
+
+            // Ajout d'une nouvelle ville
+            setCitiesWeather((prev) => [
+                ...prev,
+                {
+                    city,
+                    forecasts: formattedForecasts
+                }
+            ])
+
+        } catch(error) {
+
+            console.error(error)
+
+        }
     }
-  }
 
-  async function getLocationAndFetch(){
-    navigator.geolocation.getCurrentPosition(async (position) => {
+    async function getLocationAndFetch() {
 
-      const lat = position.coords.latitude
-      const lon = position.coords.longitude
+        navigator.geolocation.getCurrentPosition(async (position) => {
 
-      const url =
-        `${BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
+            const lat = position.coords.latitude
+            const lon = position.coords.longitude
 
-      fetchWeather(url)
+            const url =
+                `${BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
 
-    })
-  }
+            fetchWeather(url)
 
-  function handleSearch(e) {
+        })
+    }
 
-    e.preventDefault()
+    function handleSearch(e) {
 
-    const url =
-        `${BASE_URL}?q=${cityInput}&units=metric&appid=${API_KEY}`
+        e.preventDefault()
 
-    fetchWeather(url)
-  }
+        if (!cityInput.trim()) {
+            return
+        }
 
-  useEffect(() => {
+        const url =
+            `${BASE_URL}?q=${cityInput}&units=metric&appid=${API_KEY}`
 
-    getLocationAndFetch()
+        fetchWeather(url)
 
-  }, [])
+        setCityInput('')
+    }
 
-  return (
-      <div className="App">
+    useEffect(() => {
+        if(!isStarted){
+          isStarted = true;
+          getLocationAndFetch();
+        }
+    }, [])
+
+return (
+    <div className="App">
+
         <Header />
 
         <div className="row">
 
-          <div className="col s12 m6 push-m3">
-            <form onSubmit={handleSearch}>
-              <input
-                className="city-input"
-                type="text"
-                placeholder="Entrez une ville"
-                value={cityInput}
-                onChange={(e) => setCityInput(e.target.value)}
-              />
-              <button type="submit">
-                Rechercher
-              </button>
-            </form>
-            <div className="weather card blue-grey darken-1">
-                  {forecasts.length > 0 &&
-                      <Weather weather={forecasts[selectedDay]} />
-                  }
-              <Days 
-                forecasts={forecasts}
-                selectedDay={selectedDay}
-                setSelectedDay={setSelectedDay}
-              />
+            <div className="col s12 m6 push-m3">
+
+                <form onSubmit={handleSearch}>
+
+                    <input
+                        className="city-input"
+                        type="text"
+                        placeholder="Entrez une ville"
+
+                        value={cityInput}
+
+                        onChange={(e) =>
+                            setCityInput(e.target.value)
+                        }
+                    />
+
+                    <button type="submit">
+                        Rechercher
+                    </button>
+
+                </form>
+
+                {/* CONTENEUR GÉNÉRAL CONSERVÉ */}
+                <div className="weather card blue-grey darken-1">
+
+                    {citiesWeather.map((cityWeather) => (
+
+                        <div
+                            key={cityWeather.city}
+                            className="city-weather"
+                        >
+
+                            <Weather
+                                weather={
+                                    cityWeather.forecasts[selectedDay]
+                                }
+                            />
+
+                            <Days
+                                forecasts={cityWeather.forecasts}
+
+                                selectedDay={selectedDay}
+
+                                setSelectedDay={setSelectedDay}
+                            />
+
+                        </div>
+
+                    ))}
+
+                </div>
+
             </div>
-          </div>
+
         </div>
-      </div>
-  )
+
+    </div>
+)
 }
